@@ -1,0 +1,43 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Client {
+  id        String    @id @default(uuid())
+  name      String
+  address   String
+  city      String
+  siret     String?
+  email     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  invoices  Invoice[]
+}
+
+model Invoice {
+  id             String      @id @default(uuid())
+  number         String      @unique
+  issueDate      DateTime    @default(now())
+  subtotal       Float
+  vatPercentage  Float?
+  vatAmount      Float?
+  total          Float
+  hasVat         Boolean     @default(false)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  clientId       String
+  client         Client      @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  lines          InvoiceLine[]
+}
+
+model InvoiceLine {
+  id          String  @id @default(uuid())
+  description String
+  price       Float
+  invoiceId   String
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+}
