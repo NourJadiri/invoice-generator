@@ -141,46 +141,59 @@ export const generatePDF = (data: InvoiceData): void => {
 
   // Handle Page Overflow for Legal Section
   const footerHeight = 20;
-  const paymentInfoHeight = 75;
-  const bottomSpace = footerHeight + paymentInfoHeight; // Space needed at bottom
+  const paymentInfoHeight = 65;
+  const bottomSpace = footerHeight + paymentInfoHeight;
 
-  if (currentY > pageHeight - bottomSpace - 20) { // 20 for extra buffer
+  if (currentY > pageHeight - bottomSpace - 20) {
     doc.addPage();
   }
 
   const legalY = pageHeight - bottomSpace;
+  const colWidth = (pageWidth - margin * 2 - 10) / 2;
 
+  // Background
   doc.setFillColor(248, 250, 252);
   doc.rect(margin, legalY, pageWidth - margin * 2, paymentInfoHeight, 'F');
 
-  doc.setFontSize(11);
-  doc.setTextColor(15, 23, 42);
+  // Left Column: Bank Details
+  doc.setFillColor(15, 23, 42);
+  doc.rect(margin, legalY, colWidth, 18, 'F');
+  doc.setFontSize(9);
+  doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.text('INFORMATIONS DE PAIEMENT', pageWidth / 2, legalY + 15, { align: 'center' });
+  doc.text('COORDONNÉES BANCAIRES', margin + colWidth / 2, legalY + 12, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
+  doc.setFontSize(9);
   doc.setTextColor(51, 65, 85);
-  const paymentInfo = [
-    `Titulaire du compte: ${DEFAULT_EMITTER.name}`,
-    `IBAN: ${DEFAULT_EMITTER.iban}`,
-    `BIC: ${DEFAULT_EMITTER.bic}`,
-    `Conditions: Réception de facture. Frais de recouvrement: 40 € (B2B)`,
-    `Pénalité de retard: 3 fois le taux légal`,
-  ];
+  doc.text(`Titulaire: ${DEFAULT_EMITTER.name}`, margin + 5, legalY + 28);
+  doc.text(`IBAN: ${DEFAULT_EMITTER.iban}`, margin + 5, legalY + 36);
+  doc.text(`BIC: ${DEFAULT_EMITTER.bic}`, margin + 5, legalY + 44);
 
-  paymentInfo.forEach((text, index) => {
-    doc.text(text, pageWidth / 2, legalY + 30 + (index * 7), { align: 'center' });
-  });
+  // Right Column: Conditions
+  const rightX = margin + colWidth + 10;
+  doc.setFillColor(15, 23, 42);
+  doc.rect(rightX, legalY, colWidth, 18, 'F');
+  doc.setFontSize(9);
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.text('CONDITIONS DE PAIEMENT', rightX + colWidth / 2, legalY + 12, { align: 'center' });
 
-  // Footer on Every Page (optional, here we just do it for the last page or current page)
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(51, 65, 85);
+  doc.text('Paiement: À réception de facture', rightX + 5, legalY + 28);
+  doc.text('Pénalité de retard: 3 fois le taux légal (art. L. 441-6)', rightX + 5, legalY + 36);
+  doc.text('Indemnité forfaitaire de recouvrement: 40 € (art. D. 441-5)', rightX + 5, legalY + 44);
+  doc.text('Escompte: Néant', rightX + 5, legalY + 52);
+
+  // Footer
   const drawFooter = (d: typeof doc) => {
-    const fY = pageHeight - 15;
-    d.setFontSize(8);
+    const fY = pageHeight - 12;
+    d.setFontSize(7);
     d.setTextColor(148, 163, 184);
     d.setFont('helvetica', 'normal');
-    d.text(`${DEFAULT_EMITTER.name} - ${DEFAULT_EMITTER.address} - ${DEFAULT_EMITTER.city}`, pageWidth / 2, fY, { align: 'center' });
-    d.text(`SIRET: ${DEFAULT_EMITTER.siret} | TVA non applicable, art. 293 B du CGI`, pageWidth / 2, fY + 5, { align: 'center' });
+    d.text(`${DEFAULT_EMITTER.name} - ${DEFAULT_EMITTER.address} - ${DEFAULT_EMITTER.city} | SIRET: ${DEFAULT_EMITTER.siret} | TVA non applicable, art. 293 B du CGI`, pageWidth / 2, fY, { align: 'center' });
   };
 
   drawFooter(doc);

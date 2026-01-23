@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from "sonner";
 import { useState } from 'react';
 import { generatePDF } from './utils/pdfGenerator';
 import { InvoiceForm } from './components/InvoiceForm';
@@ -24,7 +25,7 @@ export default function Home() {
 
     const handleSaveInvoice = async () => {
         if (data.lines.length === 0 || !data.client.name) {
-            alert('Veuillez ajouter des lignes et sélectionner un client');
+            toast.error('Veuillez ajouter des lignes et sélectionner un client');
             return;
         }
 
@@ -45,13 +46,13 @@ export default function Home() {
                 const invoice = await response.json();
                 handleReset();
                 setShowSavedInvoices(true);
-                alert(`Facture ${invoice.number} sauvegardée avec succès!`);
+                toast.success(`Facture ${invoice.number} sauvegardée avec succès!`);
             } else {
-                alert('Erreur lors de la sauvegarde');
+                toast.error('Erreur lors de la sauvegarde');
             }
         } catch (error) {
             console.error('Failed to save invoice:', error);
-            alert('Erreur lors de la sauvegarde');
+            toast.error('Erreur lors de la sauvegarde');
         }
     };
 
