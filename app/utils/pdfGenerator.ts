@@ -9,19 +9,22 @@ export const generatePDF = (data: InvoiceData): void => {
   let y = 0;
 
   doc.setFillColor(15, 23, 42);
-  doc.rect(0, 0, pageWidth, 45, 'F');
+  doc.rect(0, 0, pageWidth, 30, 'F');
 
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(32);
   doc.setFont('helvetica', 'bold');
-  doc.text('FACTURE', margin, 30);
+  doc.text('FACTURE', margin, 23);
 
   doc.setFontSize(10);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, pageWidth - margin, 20, { align: 'right' });
-  doc.text(`N° ${Date.now().toString().slice(-8)}`, pageWidth - margin, 30, { align: 'right' });
+  doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, pageWidth - margin, 14, { align: 'right' });
+  if (data.serviceDate) {
+    doc.text(`Prestation: ${data.serviceDate}`, pageWidth - margin, 19, { align: 'right' });
+  }
+  doc.text(`N° ${data.number || Date.now().toString().slice(-8)}`, pageWidth - margin, 27, { align: 'right' });
 
-  y = 60;
+  y = 45;
 
   doc.setTextColor(15, 23, 42);
   doc.setFontSize(9);
@@ -63,12 +66,12 @@ export const generatePDF = (data: InvoiceData): void => {
     doc.text(DEFAULT_EMITTER.phone, margin, y);
   }
 
-  y += 15;
+  y += 10;
   doc.setDrawColor(226, 232, 240);
   doc.setLineWidth(0.3);
   doc.line(margin, y, pageWidth - margin, y);
 
-  y += 15;
+  y += 10;
   doc.setTextColor(15, 23, 42);
   doc.setFontSize(10);
   doc.setFont('helvetica', 'bold');
@@ -86,18 +89,18 @@ export const generatePDF = (data: InvoiceData): void => {
     theme: 'plain',
     styles: {
       fontSize: 10,
-      cellPadding: { top: 8, bottom: 8, left: 0, right: 0 },
+      cellPadding: { top: 4, bottom: 4, left: 10, right: 10 },
       textColor: [71, 85, 105],
     },
     headStyles: {
       fillColor: [15, 23, 42],
       textColor: [255, 255, 255],
       fontStyle: 'bold',
-      cellPadding: { top: 10, bottom: 10, left: 10, right: 10 },
+      cellPadding: { top: 6, bottom: 6, left: 10, right: 10 },
     },
     columnStyles: {
       0: { cellWidth: 'auto' },
-      1: { cellWidth: 35, halign: 'right' as const },
+      1: { cellWidth: 40, halign: 'right' as const },
     },
     alternateRowStyles: {
       fillColor: [248, 250, 252],
@@ -109,72 +112,78 @@ export const generatePDF = (data: InvoiceData): void => {
   const total = subtotal + vatAmount;
 
   const finalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
-  const totalsX = pageWidth - margin - 40;
-
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const totalsX = pageWidth - margin;
+  
+  // Totals Section
   doc.setFontSize(10);
   doc.setTextColor(100, 116, 139);
   doc.setFont('helvetica', 'normal');
-  doc.text('Sous-total', totalsX, finalY + 15, { align: 'left' });
-  doc.text(`${subtotal.toFixed(2)} €`, totalsX + 35, finalY + 15, { align: 'right' });
+  
+  doc.text('Sous-total', totalsX - 45, finalY + 15);
+  doc.text(`${subtotal.toFixed(2)} €`, totalsX, finalY + 15, { align: 'right' });
 
+  let currentY = finalY + 25;
   if (data.hasVat) {
-    doc.text(`TVA (${data.vatPercentage}%)`, totalsX, finalY + 25, { align: 'left' });
-    doc.text(`${vatAmount.toFixed(2)} €`, totalsX + 35, finalY + 25, { align: 'right' });
+    doc.text(`TVA (${data.vatPercentage}%)`, totalsX - 45, currentY);
+    doc.text(`${vatAmount.toFixed(2)} €`, totalsX, currentY, { align: 'right' });
+    currentY += 10;
   }
 
   doc.setDrawColor(203, 213, 225);
-  doc.line(totalsX, finalY + 32, pageWidth - margin, finalY + 32);
+  doc.line(totalsX - 50, currentY - 3, totalsX, currentY - 3);
 
   doc.setFontSize(14);
   doc.setTextColor(15, 23, 42);
   doc.setFont('helvetica', 'bold');
-  doc.text('TOTAL', totalsX, finalY + 42, { align: 'left' });
-  doc.text(`${total.toFixed(2)} €`, totalsX + 35, finalY + 42, { align: 'right' });
+  doc.text('TOTAL', totalsX - 60, currentY + 7);
+  doc.text(`${total.toFixed(2)} €`, totalsX, currentY + 7, { align: 'right' });
 
-  const legalY = finalY + 60;
+  // Handle Page Overflow for Legal Section
+  const footerHeight = 20;
+  const paymentInfoHeight = 75;
+  const bottomSpace = footerHeight + paymentInfoHeight; // Space needed at bottom
+
+  if (currentY > pageHeight - bottomSpace - 20) { // 20 for extra buffer
+    doc.addPage();
+  }
+
+  const legalY = pageHeight - bottomSpace;
 
   doc.setFillColor(248, 250, 252);
-  doc.rect(margin, legalY, pageWidth - margin * 2, 50, 'F');
+  doc.rect(margin, legalY, pageWidth - margin * 2, paymentInfoHeight, 'F');
 
-  doc.setFontSize(8);
-  doc.setTextColor(100, 116, 139);
+  doc.setFontSize(11);
+  doc.setTextColor(15, 23, 42);
   doc.setFont('helvetica', 'bold');
-  doc.text('INFORMATIONS DE PAIEMENT', margin + 5, legalY + 10);
+  doc.text('INFORMATIONS DE PAIEMENT', pageWidth / 2, legalY + 15, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
+  doc.setFontSize(10);
+  doc.setTextColor(51, 65, 85);
   const paymentInfo = [
     `Titulaire du compte: ${DEFAULT_EMITTER.name}`,
-    `IBAN: FR76 ${Math.random().toString().slice(2, 4)} ${Math.random().toString().slice(2, 7)} ${Math.random().toString().slice(2, 12)} ${Math.random().toString().slice(2, 16)}`,
-    `BIC: BNPAFRPP`,
-    `Delai de paiement: reception de facture`,
-    `Penalite de retard: 3 fois le taux legal (art. L. 441-6)`,
+    `IBAN: ${DEFAULT_EMITTER.iban}`,
+    `BIC: ${DEFAULT_EMITTER.bic}`,
+    `Conditions: Réception de facture. Frais de recouvrement: 40 € (B2B)`,
+    `Pénalité de retard: 3 fois le taux légal`,
   ];
 
   paymentInfo.forEach((text, index) => {
-    doc.text(text, margin + 5, legalY + 20 + (index * 5));
+    doc.text(text, pageWidth / 2, legalY + 30 + (index * 7), { align: 'center' });
   });
 
-  doc.setFont('helvetica', 'bold');
-  doc.text('CONDITIONS GÉNÉRALES', pageWidth / 2 + 10, legalY + 10);
+  // Footer on Every Page (optional, here we just do it for the last page or current page)
+  const drawFooter = (d: typeof doc) => {
+    const fY = pageHeight - 15;
+    d.setFontSize(8);
+    d.setTextColor(148, 163, 184);
+    d.setFont('helvetica', 'normal');
+    d.text(`${DEFAULT_EMITTER.name} - ${DEFAULT_EMITTER.address} - ${DEFAULT_EMITTER.city}`, pageWidth / 2, fY, { align: 'center' });
+    d.text(`SIRET: ${DEFAULT_EMITTER.siret} | TVA non applicable, art. 293 B du CGI`, pageWidth / 2, fY + 5, { align: 'center' });
+  };
 
-  doc.setFont('helvetica', 'normal');
-  const clauses = [
-    'Les prestations sont facturées selon les termes convenus.',
-    'Aucune réclamation ne sera acceptée après 30 jours.',
-    'En cas de litige, le tribunal de Lyon sera seul compétent.',
-  ];
+  drawFooter(doc);
 
-  clauses.forEach((text, index) => {
-    doc.text('- ' + text, pageWidth / 2 + 10, legalY + 20 + (index * 5));
-  });
-
-  const footerY = doc.internal.pageSize.getHeight() - 15;
-  doc.setFontSize(8);
-  doc.setTextColor(148, 163, 184);
-  doc.setFont('helvetica', 'normal');
-  doc.text(`${DEFAULT_EMITTER.name} - ${DEFAULT_EMITTER.address} - ${DEFAULT_EMITTER.city}`, pageWidth / 2, footerY, { align: 'center' });
-  doc.text(`SIRET: ${DEFAULT_EMITTER.siret} | TVA non applicable, art. 293 B du CGI`, pageWidth / 2, footerY + 5, { align: 'center' });
-
-  doc.save('facture.pdf');
+  doc.save(`facture-${data.number || Date.now().toString().slice(-8)}.pdf`);
 };

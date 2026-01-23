@@ -19,7 +19,11 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { clientId, lines, hasVat, vatPercentage } = body;
+    const { clientId, client: clientData, lines, hasVat, vatPercentage } = body;
+
+    if (!clientId && !clientData) {
+      return NextResponse.json({ error: 'Client information is required' }, { status: 400 });
+    }
 
     const lineItems = lines.map((line: { description: string; price: number }) => ({
       description: line.description,
@@ -40,7 +44,17 @@ export async function POST(request: NextRequest) {
         vatAmount: hasVat ? vatAmount : null,
         total,
         hasVat,
-        clientId,
+        client: clientId 
+          ? { connect: { id: clientId } }
+          : { 
+              create: {
+                name: clientData.name,
+                address: clientData.address,
+                city: clientData.city,
+                siret: clientData.siret,
+                email: clientData.email,
+              }
+            },
         lines: {
           create: lineItems,
         },
@@ -53,6 +67,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(invoice, { status: 201 });
   } catch (error) {
+    console.error('Error creating invoice:', error);
     return NextResponse.json({ error: 'Failed to create invoice' }, { status: 500 });
   }
 }
